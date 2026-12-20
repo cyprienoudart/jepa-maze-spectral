@@ -9,6 +9,7 @@ from jepa_maze_spectral.benchmark import (
     dimension_cell,
     highest_homology,
     noise_cell,
+    noise_cells,
     noise_levels,
     panels_of,
     reference_noise,
@@ -87,3 +88,17 @@ def test_summarize_averages_seeds_along_the_axis():
     assert np.allclose(curve["mean"], [0.75, 0.0])
     assert np.allclose(curve["std"], [0.25, 0.0])
     assert curve["seeds"] == 2
+
+
+def test_noise_cells_carry_both_sample_sizes_to_the_computation():
+    cells = noise_cells(["sphere"], 2, [0], n=160, void_n=120)
+    assert [cell.name for cell in cells] == ["sphere_sigma0.0000_seed0", "sphere_sigma0.3500_seed0"]
+    rows = noise_cell(*cells[0].arguments)
+    assert {row["n"] for row in rows if row["homology"] == 1} == {160}
+    assert {row["n"] for row in rows if row["homology"] == 2} == {120}
+
+
+def test_paper_readings_agree_with_their_own_collapse():
+    for (shape, _, _), reading in PAPER.items():
+        if reading.collapse is not None and reading.collapse <= reference_noise(shape):
+            assert reading.reference_score < 0.05

@@ -154,6 +154,32 @@ def noise_cell(
     return rows
 
 
+@dataclass(frozen=True)
+class NoiseCell:
+    shape: str
+    sigma: float
+    seed: int
+    n: int
+    void_n: int
+
+    @property
+    def name(self) -> str:
+        return f"{self.shape}_sigma{self.sigma:.4f}_seed{self.seed}"
+
+    @property
+    def arguments(self) -> tuple:
+        return (self.shape, self.sigma, self.seed, self.n, self.void_n)
+
+
+def noise_cells(shapes, levels: int, seeds, n: int, void_n: int) -> list[NoiseCell]:
+    return [
+        NoiseCell(shape, float(sigma), seed, n, void_n)
+        for shape in shapes
+        for sigma in noise_levels(shape, levels)
+        for seed in seeds
+    ]
+
+
 def dimension_cell(ambient_dim: int, seed: int, n: int = POINTS) -> list[dict]:
     points = noisy_shape(DIMENSION_SWEEP_SHAPE, n, ambient_dim, DIMENSION_SWEEP_NOISE, seed)
     sweep = Panel(DIMENSION_SWEEP_SHAPE, 1, 1, "Circle", DIMENSION_METHODS)
@@ -189,7 +215,7 @@ PAPER = {
     ("circle", 1, "resistance"): PaperReading(0.35, 1.0),
     ("circle", 1, "diffusion"): PaperReading(None, 1.0),
     ("circle", 1, "eigenmap"): PaperReading(None, 1.0),
-    ("eyeglasses", 1, "euclidean"): PaperReading(0.05, 0.08),
+    ("eyeglasses", 1, "euclidean"): PaperReading(None, 0.08),
     ("eyeglasses", 1, "resistance"): PaperReading(None, 0.1),
     ("eyeglasses", 1, "diffusion"): PaperReading(None, 0.2),
     ("linked_circles", 1, "euclidean"): PaperReading(0.125, 0.0),

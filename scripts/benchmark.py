@@ -28,6 +28,7 @@ from jepa_maze_spectral.benchmark import (
     collapse_noise,
     dimension_cell,
     noise_cell,
+    noise_cells,
     noise_levels,
     reference_noise,
     score_methods,
@@ -84,14 +85,8 @@ def run_cells(jobs: list[tuple[Path, Callable, tuple]], workers: int) -> None:
 def grid(args) -> None:
     root = results_root(args.n) / f"noise_void{args.void_n}"
     jobs = [
-        (
-            root / f"{shape}_sigma{sigma:.4f}_seed{seed}.json",
-            noise_cell,
-            (shape, sigma, seed, args.n),
-        )
-        for shape in args.shapes
-        for sigma in noise_levels(shape, args.levels)
-        for seed in args.seeds
+        (root / f"{cell.name}.json", noise_cell, cell.arguments)
+        for cell in noise_cells(args.shapes, args.levels, args.seeds, args.n, args.void_n)
     ]
     run_cells(jobs, args.workers)
 
