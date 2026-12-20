@@ -1,5 +1,3 @@
-"""Reference shapes of the synthetic benchmark, noisy and embedded in R^d."""
-
 from collections.abc import Callable
 
 import numpy as np

@@ -1,5 +1,3 @@
-"""Spectral persistent homology of a small JEPA world model's latent space."""
-
 import os
 from pathlib import Path
 

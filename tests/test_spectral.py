@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import scipy.linalg
 import scipy.sparse
 
 from jepa_maze_spectral.spectral import (
@@ -9,6 +10,7 @@ from jepa_maze_spectral.spectral import (
     knn_graph,
     laplacian_spectrum,
     naive_resistance,
+    per_component,
 )
 
 
@@ -217,3 +219,18 @@ def test_invalid_graphs_are_refused():
         corrected_resistance(looped)
     with pytest.raises(ValueError, match="non-negative"):
         diffusion_distance(cycle(5), t=-1)
+
+
+def test_per_component_matches_each_component_and_separates_them():
+    first, second = cycle(6), path(4)
+    adjacency = scipy.linalg.block_diag(first, second)
+    distances = per_component(corrected_resistance, adjacency)
+    assert np.allclose(distances[:6, :6], corrected_resistance(first))
+    assert np.allclose(distances[6:, 6:], corrected_resistance(second))
+    assert np.all(np.isinf(distances[:6, 6:])) and np.all(np.isinf(distances[6:, :6]))
+
+
+def test_per_component_equals_the_distance_on_a_connected_graph():
+    adjacency = random_connected_graph(seed=5)
+    expected = diffusion_distance(adjacency, 4)
+    assert np.allclose(per_component(lambda a: diffusion_distance(a, 4), adjacency), expected)
