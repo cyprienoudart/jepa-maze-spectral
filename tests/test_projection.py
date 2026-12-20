@@ -75,6 +75,14 @@ def test_an_isometric_projection_has_no_distortion():
     assert np.allclose(pointwise["missing"], 0.0)
 
 
+def test_distortions_are_reproducible():
+    points = shape_cloud("circle", 0, 150)
+    projected = project(points, Projection("pca", 0))
+    first, _ = distortions(points, projected)
+    second, _ = distortions(points, projected)
+    assert first == second
+
+
 def test_folding_a_circle_onto_a_segment_creates_false_neighbours():
     points = ring(100)
     _, pointwise = distortions(points, np.column_stack([points[:, 0], np.zeros(100)]))

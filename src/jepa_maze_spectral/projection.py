@@ -10,7 +10,7 @@ from jepa_maze_spectral.benchmark import AMBIENT_DIM, REFERENCE_NOISE
 from jepa_maze_spectral.latent import DETECTED, SPECTRAL_K, Method, assess, h1_diagram, normalize
 from jepa_maze_spectral.maze import Maze
 from jepa_maze_spectral.scores import detection_score
-from jepa_maze_spectral.shapes import LOOPS, noisy_shape
+from jepa_maze_spectral.shapes import noisy_shape
 
 SEEDS = (0, 1, 2)
 MAX_LOOPS = 3
@@ -20,6 +20,7 @@ REFERENCE_SHAPES = ("circle", "torus")
 LATENT_METHOD = Method("resistance", "resistance", SPECTRAL_K)
 PROJECTION_METHOD = Method("rips", "rips")
 FAMILIES = ("pca", "umap", "tsne")
+DISTORTION_SEED = 0
 
 
 @dataclass(frozen=True)
@@ -74,7 +75,7 @@ def verdict(latent_held: bool, projection_held: bool) -> str:
 DISTORTION_SPEC = [
     {"id": "tnc", "params": {"k": NEIGHBORS}},
     {"id": "mrre", "params": {"k": NEIGHBORS}},
-    {"id": "snc", "params": {}},
+    {"id": "snc", "params": {"random_state": DISTORTION_SEED}},
 ]
 
 
@@ -137,7 +138,3 @@ def compare(
     if latent_null is not None:
         latent["null"] = summary(latent_null)
     return {"latent": latent, "projections": rows}, maps
-
-
-def expected_loops(name: str) -> int:
-    return LOOPS[name]
