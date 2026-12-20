@@ -2,6 +2,16 @@
 
 Finding the loop of a maze in the noisy, high-dimensional latent space of a small JEPA world model, with spectral persistent homology.
 
+> **This repository is an independent re-work / reproduction of Damrich, Berens, Kobak, *Persistent Homology for High-dimensional Data Based on Spectral Methods* (and of Balestriero and LeCun, *Proving and Improving the Platonic Representation Hypothesis with JEPAs*; Ren et al., *The Content-Geometry Tradeoff in World Models*; Rieck and Leitte; Nonato and Aupetit; Lespinats and Aupetit, *CheckViz*; Jeon et al., *ZADU*).** It is not affiliated with the authors of these papers. The final deck, a text summary of it and the papers whose license allows redistribution are in [`presentation/`](presentation/).
+>
+> - Sebastian Damrich, Philipp Berens, Dmitry Kobak. *Persistent Homology for High-dimensional Data Based on Spectral Methods*. NeurIPS 2024. arXiv:2311.03087. <https://arxiv.org/abs/2311.03087>
+> - Randall Balestriero, Yann LeCun. *Proving and Improving the Platonic Representation Hypothesis with JEPAs*. arXiv:2610.39302, 2026. <https://arxiv.org/abs/2610.39302>
+> - Mengye Ren, Ying Wang, Christopher Hoang, Yilun Kuang, Yann LeCun. *The Content-Geometry Tradeoff in World Models: When JEPA Learns Latent Maps*. arXiv:2611.35007, 2026. <https://arxiv.org/abs/2611.35007>
+> - Bastian Rieck, Heike Leitte. *Persistent Homology for the Evaluation of Dimensionality Reduction Schemes*. Computer Graphics Forum 34(3), 431–440, 2015. <https://doi.org/10.1111/cgf.12655>
+> - Luis Gustavo Nonato, Michaël Aupetit. *Multidimensional Projection for Visual Analytics: Linking Techniques with Distortions, Tasks, and Layout Enrichment*. IEEE TVCG 25(8), 2650–2673, 2019. <https://doi.org/10.1109/TVCG.2018.2846735>
+> - Sylvain Lespinats, Michaël Aupetit. *CheckViz: Sanity Check and Topological Clues for Linear and Non-Linear Mappings*. Computer Graphics Forum 30(1), 113–125, 2011. <https://doi.org/10.1111/j.1467-8659.2010.01835.x>
+> - Hyeon Jeon, Aeri Cho, Jinhwa Jang, Soohyun Lee, Jake Hyun, Hyung-Kwon Ko, Jaemin Jo, Jinwook Seo. *ZADU: A Python Library for Evaluating the Reliability of Dimensionality Reduction Embeddings*. IEEE VIS 2023. arXiv:2308.00282. <https://arxiv.org/abs/2308.00282>
+
 ## Question
 
 A small action-conditioned JEPA learns a top-down maze. In the **pillar maze** the free space has one loop; the **U maze** has none and is the negative control of every measure.
@@ -49,13 +59,24 @@ Heavy data (trajectories, checkpoints, embeddings, figures) never goes into git.
 export JEPA_MAZE_SPECTRAL_DATA=~/data/jepa-maze-spectral
 ```
 
-Planned commands (not available yet):
+Commands, in the order of the tasks that produced the results (each writes under `$JEPA_MAZE_SPECTRAL_DATA`):
 
 ```bash
-uv run python scripts/shapes.py     # noisy reference shapes, Rips against spectral persistence
-uv run python scripts/train.py      # train the maze JEPA per regularizer
-uv run python scripts/latent.py     # spectral persistence of the latent, with nulls
-uv run python scripts/project.py    # topological fidelity of PCA, UMAP and t-SNE
+uv run python scripts/benchmark.py circle                 # noisy circle in R^50, Rips against spectral (Fig. 1)
+uv run python scripts/benchmark.py grid --workers 3       # synthetic benchmark over shapes and noise (Fig. 6, 7)
+uv run python scripts/benchmark.py dimensions --workers 3 # ambient dimension sweep (Fig. 8)
+uv run python scripts/benchmark.py report
+uv run python scripts/choices.py all --workers 3          # spectrum, k and t, correction, distance concentration
+uv run python scripts/choices.py voids --workers 3        # sphere and torus voids at higher density
+uv run python scripts/choices.py report
+uv run python scripts/collect.py                          # maze trajectories and uniform points
+uv run python scripts/train.py --maps pillar u --seeds 0 1 --steps 2000
+uv run python scripts/train.py --maps two_pillars --seeds 0 --steps 2000
+uv run python scripts/latent.py run --workers 4           # spectral persistence of the latent, sector null
+uv run python scripts/prh.py                              # latent against the spectral embedding of positive pairs
+uv run python scripts/geometry.py                         # topology against Ren et al. geometry
+uv run python scripts/project.py run --workers 4          # topological fidelity of PCA, UMAP and t-SNE
+uv run python scripts/track.py run --workers 4            # spectral persistence along training
 ```
 
 ## How work happens here
