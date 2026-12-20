@@ -84,7 +84,8 @@ def main():
         eval_set = load_trajectories(map_name, "eval", root)
         uniform = load_uniform(map_name, root)
         graph = positive_graph(eval_set.positions, args.cell)
-        eigenvalues, embedding = graph.spectrum(LATENT)
+        eigenvalues, embedding = graph.spectrum(LATENT + 1)
+        embedding = embedding[:, :LATENT]
         states = graph.locate(eval_set.positions.reshape(-1, 2))
         kept = states >= 0
         targets = embedding[states[kept]]
@@ -92,7 +93,7 @@ def main():
         print(
             f"{map_name}: {len(graph.nodes)} cells of {args.cell}, eigenvalues 1-3 "
             f"{np.round(eigenvalues[:3], 3).tolist()}, gap at {LATENT} "
-            f"{eigenvalues[LATENT - 2] - eigenvalues[LATENT - 1]:.4f}, eval states kept "
+            f"{eigenvalues[LATENT - 1] - eigenvalues[LATENT]:.4f}, eval states kept "
             f"{kept.sum()}/{kept.size}, uniform kept {(spots >= 0).sum()}/{spots.size}"
         )
         spectral_points = embedding[spots[spots >= 0]]
