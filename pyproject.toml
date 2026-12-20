@@ -12,6 +12,7 @@ dependencies = [
     "scikit-learn>=1.5",
     "ripser>=0.6.10",
     "umap-learn>=0.5.7",
+    "zadu>=0.6",
 ]
 
 [dependency-groups]
