@@ -1,5 +1,3 @@
-"""Persistence diagrams of point clouds or distance matrices, and the hole detection score."""
-
 import numpy as np
 from ripser import ripser
 from scipy.spatial.distance import pdist, squareform
