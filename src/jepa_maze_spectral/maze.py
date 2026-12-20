@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.sparse import coo_matrix
+from scipy.sparse import coo_matrix, csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
@@ -96,8 +96,7 @@ class Maze:
             positions[:, t + 1] = self.step(positions[:, t], action)
         return positions, actions
 
-    def walking_distances(self, points: np.ndarray) -> np.ndarray:
-        points = np.asarray(points, dtype=np.float64)
+    def walking_graph(self) -> tuple[np.ndarray, np.ndarray, csr_matrix]:
         h = 1.0 / GRID_RESOLUTION
         side = int(SIZE * GRID_RESOLUTION)
         axis = (np.arange(side) + 0.5) * h
@@ -124,7 +123,11 @@ class Maze:
             (np.concatenate(weights), (np.concatenate(rows), np.concatenate(cols))),
             shape=(side * side, side * side),
         ).tocsr()
-        free_nodes = np.flatnonzero(free.ravel())
+        return nodes, np.flatnonzero(free.ravel()), graph
+
+    def walking_distances(self, points: np.ndarray) -> np.ndarray:
+        points = np.asarray(points, dtype=np.float64)
+        nodes, free_nodes, graph = self.walking_graph()
         offset, nearest = cKDTree(nodes[free_nodes]).query(points)
         anchors = free_nodes[nearest]
         sources, inverse = np.unique(anchors, return_inverse=True)
@@ -132,6 +135,32 @@ class Maze:
         distances = between[np.ix_(inverse, inverse)] + offset[:, None] + offset[None, :]
         np.fill_diagonal(distances, 0.0)
         return distances
+
+    def sees(self, start: np.ndarray, end: np.ndarray, spacing: float = 0.02) -> bool:
+        count = max(2, int(np.ceil(np.linalg.norm(end - start) / spacing)) + 1)
+        return bool(np.all(self.is_free(np.linspace(start, end, count))))
+
+    def route(self, start: np.ndarray, goal: np.ndarray, spacing: float) -> np.ndarray:
+        nodes, free_nodes, graph = self.walking_graph()
+        tree = cKDTree(nodes[free_nodes])
+        source, target = free_nodes[tree.query([start, goal])[1]]
+        _, previous = dijkstra(graph, directed=False, indices=source, return_predecessors=True)
+        chain = [target]
+        while chain[-1] != source:
+            chain.append(previous[chain[-1]])
+        grid_path = np.vstack([start, nodes[chain[::-1]], goal])
+        corners = [grid_path[0]]
+        i = 0
+        while i < len(grid_path) - 1:
+            j = len(grid_path) - 1
+            while j > i + 1 and not self.sees(grid_path[i], grid_path[j]):
+                j -= 1
+            corners.append(grid_path[j])
+            i = j
+        corners = np.array(corners)
+        arc = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(corners, axis=0), axis=1))])
+        samples = np.linspace(0.0, arc[-1], max(2, int(np.ceil(arc[-1] / spacing)) + 1))
+        return np.stack([np.interp(samples, arc, corners[:, k]) for k in range(2)], axis=1)
 
 
 MAZES = {
